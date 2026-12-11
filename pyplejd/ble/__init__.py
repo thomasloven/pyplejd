@@ -189,10 +189,15 @@ class PlejdMesh:
 
             ld = LastData(data)
             rec_log(f"lastdata {ld}")
-            await self.manager.lastdata_callback(ld)
+            if (
+                ld.command_type == LastData.CMDT_DONT_RESPOND
+                or ld.command_type == LastData.CMDT_WRITE
+            ):
+                await self.manager.lastdata_callback(ld)
 
-            if ld.command == LastData.CMD_EVENT_FIRED:
-                await self.poll_buttons()
+                if ld.command == LastData.CMD_EVENT_FIRED:
+                    await self.poll_buttons()
+
             return True
 
         async def _lightlevel_listener(_, lightlevel: bytearray):
