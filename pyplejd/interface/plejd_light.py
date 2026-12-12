@@ -22,7 +22,8 @@ class PlejdLight(PlejdOutput):
         state.update(
             {
                 "state": level.state,
-                "dim": level.dim / 256,
+                # level.dim is 16 bit (0-0xffff); HA expects 0-255
+                "dim": min(level.dim >> 8, 255),
             }
         )
         for listener in self._listeners:
@@ -80,8 +81,10 @@ class PlejdLight(PlejdOutput):
                     payload=[0x1],
                 )
             )
+        kelvin = None
         if colortemp is not None:
             colortemp = int(1e6 / colortemp)
+            kelvin = colortemp
             commands.append(
                 LastData(
                     address=self.address,
@@ -100,6 +103,14 @@ class PlejdLight(PlejdOutput):
             )
 
         await self._mesh.write(*(c.hex for c in commands))
+
+        # The mesh does not echo our own CMD_OUTPUT_SET back, so update the
+        # state optimistically. Otherwise the color temperature in HA stays at
+        # the value reported at turn-on.
+        if kelvin is not None:
+            self._state["colortemp"] = kelvin
+            for listener in self._listeners:
+                listener(self._state)
 
     async def turn_off(self):
         if not self._mesh:
