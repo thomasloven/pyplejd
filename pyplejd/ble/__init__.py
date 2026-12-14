@@ -192,6 +192,7 @@ class PlejdMesh:
             if (
                 ld.command_type == LastData.CMDT_DONT_RESPOND
                 or ld.command_type == LastData.CMDT_WRITE
+                or ld.command_type & LastData.CMDT_ACK
             ):
                 await self.manager.lastdata_callback(ld)
 

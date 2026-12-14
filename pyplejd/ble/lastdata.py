@@ -116,10 +116,11 @@ class LastData:
         address: int = 0x00,
         command: int = 0,
         payload: list[int | MiniPkg] = None,
+        command_type=CMDT_DONT_RESPOND,
     ):
         self.address = address
         self.version = 0x01
-        self.command_type = LastData.CMDT_DONT_RESPOND
+        self.command_type = command_type
         self.command = command
         self.payload = payload or []
 
