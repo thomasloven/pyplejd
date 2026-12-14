@@ -1,7 +1,6 @@
 from .plejd_device import PlejdOutput, PlejdDeviceType, PlejdTraits
 from ..ble import LastData, LightLevel
 
-
 # Modes:
 # 0 service
 # 1 Curing
@@ -92,10 +91,16 @@ class PlejdThermostat(PlejdOutput):
                 LastData.CMD_OUTPUT_STATE_AND_LEVEL
                 | LastData.CMD_GROUP_OUTPUT_STATE_AND_LEVEL
             ):
+                if not data.payload:
+                    return
                 state.update(self._parse_state(data.payload[0], data.payload[1:]))
             case LastData.CMD_TRM_TEMPERATURE_REGULATING_SETPOINT:
+                if not data.payload:
+                    return
                 state["target"] = int.from_bytes(data.payload[5:7], byteorder="little")
             case LastData.CMD_TRM_PWM_DUTY:
+                if not data.payload:
+                    return
                 state["target"] = int(data.payload[5])
 
         for listener in self._listeners:

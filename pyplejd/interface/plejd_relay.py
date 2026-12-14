@@ -21,6 +21,8 @@ class PlejdRelay(PlejdOutput):
                 LastData.CMD_GROUP_OUTPUT_STATE
                 | LastData.CMD_GROUP_OUTPUT_STATE_AND_LEVEL
             ):
+                if not data.payload:
+                    return
                 state["state"] = bool(data.payload[0])
             case _:
                 if data.address in [self.address, self.rxAddress]:

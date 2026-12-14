@@ -42,21 +42,27 @@ class PlejdCover(PlejdOutput):
 
     async def parse_lastdata(self, data: LastData):
         state = self._state
-        if data.command in [
-            LastData.CMD_OUTPUT_STATE_AND_LEVEL,
-            LastData.CMD_GROUP_OUTPUT_STATE_AND_LEVEL,
-        ]:
-            state.update(self._parse_state(data.payload[0], data.payload[1:]))
+        match data.command:
+            case (
+                LastData.CMD_OUTPUT_STATE_AND_LEVEL
+                | LastData.CMD_GROUP_OUTPUT_STATE_AND_LEVEL
+            ):
+                if not data.payload:
+                    return
+                state.update(self._parse_state(data.payload[0], data.payload[1:]))
 
-        elif data.command == LastData.CMD_OUTPUT_SET:
-            rec_log(f"MiniPkg:", self.address)
-            rec_log(f"{list(data.minipkgs)}", self.address)
-            return
-        else:
-            if data.address in [self.address, self.rxAddress]:
-                rec_log(f"Unknown command received: {data.command}", self.address)
-                rec_log(f"    {data.hex}", self.address)
-            return
+            case LastData.CMD_OUTPUT_SET:
+                if not data.payload:
+                    return
+                rec_log(f"MiniPkg:", self.address)
+                rec_log(f"{list(data.minipkgs)}", self.address)
+                return
+
+            case _:
+                if data.address in [self.address, self.rxAddress]:
+                    rec_log(f"Unknown command received: {data.command}", self.address)
+                    rec_log(f"    {data.hex}", self.address)
+                return
 
         for listener in self._listeners:
             listener(self._state)
