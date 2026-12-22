@@ -5,6 +5,7 @@ import os
 from datetime import datetime, timedelta
 from typing import Callable
 import time
+from contextlib import suppress
 
 from bleak import BleakClient, BleakError
 from bleak.backends.device import BLEDevice
@@ -92,7 +93,6 @@ class PlejdMesh:
         self._gateway_node: MeshDevice | None = None
         self._crypto_key: bytearray = None
         self._client: BleakClient = None
-        self._release_task: asyncio.Task | None = None
 
         self._ble_lock = asyncio.Lock()
 
@@ -117,23 +117,20 @@ class PlejdMesh:
         if not self.connected:
             return False
 
-        try:
+        if self._gateway_node:
+            self._gateway_node.is_gateway = False
+            self._gateway_node.update()
+            self._gateway_node = None
+
+        with suppress(BleakError):
             await self._client.stop_notify(gatt.PLEJD_LASTDATA)
+        with suppress(BleakError):
             await self._client.stop_notify(gatt.PLEJD_LIGHTLEVEL)
+        with suppress(BleakError):
             await self._client.disconnect()
-        except BleakError:
-            pass
 
         self._client = None
         self.manager.connect_callback(False)
-
-    async def _release(self, client: BleakClient):
-        # Bleak's BlueZ backend keeps the D-Bus connection of a dropped client
-        # open until disconnect() is called.
-        try:
-            await client.disconnect()
-        except (BleakError, asyncio.TimeoutError) as e:
-            _CONNECTION_LOG.debug("Failed to release dropped client: %s", str(e))
 
     async def connect(self):
         if self.connected:
@@ -142,16 +139,8 @@ class PlejdMesh:
 
         def _disconnect(client: BleakClient):
             _CONNECTION_LOG.debug("Disconected from BLE mesh (%s)", client)
-            # While establish_connection is running it may reuse the client for
-            # a retry, so only a client that was in use is released here.
-            if client is self._client:
-                self._release_task = asyncio.create_task(self._release(client))
-            self._client = None
-            if self._gateway_node:
-                self._gateway_node.is_gateway = False
-                self._gateway_node.update()
-                self._gateway_node = None
-            self.manager.connect_callback(False)
+            loop = asyncio.get_running_loop()
+            loop.create_task(self.disconnect())
 
         # Try to connect to nodes in order of decreasing RSSI
         filtered_nodes = filter(
