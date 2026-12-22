@@ -92,6 +92,7 @@ class PlejdMesh:
         self._gateway_node: MeshDevice | None = None
         self._crypto_key: bytearray = None
         self._client: BleakClient = None
+        self._release_task: asyncio.Task | None = None
 
         self._ble_lock = asyncio.Lock()
 
@@ -126,6 +127,14 @@ class PlejdMesh:
         self._client = None
         self.manager.connect_callback(False)
 
+    async def _release(self, client: BleakClient):
+        # Bleak's BlueZ backend keeps the D-Bus connection of a dropped client
+        # open until disconnect() is called.
+        try:
+            await client.disconnect()
+        except (BleakError, asyncio.TimeoutError) as e:
+            _CONNECTION_LOG.debug("Failed to release dropped client: %s", str(e))
+
     async def connect(self):
         if self.connected:
             return True
@@ -133,6 +142,10 @@ class PlejdMesh:
 
         def _disconnect(client: BleakClient):
             _CONNECTION_LOG.debug("Disconected from BLE mesh (%s)", client)
+            # While establish_connection is running it may reuse the client for
+            # a retry, so only a client that was in use is released here.
+            if client is self._client:
+                self._release_task = asyncio.create_task(self._release(client))
             self._client = None
             if self._gateway_node:
                 self._gateway_node.is_gateway = False
