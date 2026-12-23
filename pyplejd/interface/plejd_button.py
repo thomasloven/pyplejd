@@ -16,6 +16,8 @@ class PlejdButton(PlejdInput):
     async def parse_lastdata(self, data: LastData):
         match data.command:
             case LastData.CMD_EVENT_FIRED:
+                if len(data.payload) < 2:
+                    return
                 addr = int(data.payload[0])
                 button = int(data.payload[1])
                 if not (addr == self.deviceAddress and button == self.settings.input):

@@ -28,7 +28,7 @@ class PlejdMotionSensor(PlejdInput):
                         self.trigger()
                     if p.type == MiniPkg.TPE_BATTERYINFO:
                         state["battery"] = int.from_bytes(p.payload, byteorder="big")
-                    if p.type == MiniPkg.TPE_LUX:
+                    if p.type == MiniPkg.TPE_LUX and p.payload:
                         state["bright"] = p.payload[0] == 2
 
                 rec_log(f"MiniPkg:", self.address)
