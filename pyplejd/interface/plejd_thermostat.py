@@ -91,15 +91,15 @@ class PlejdThermostat(PlejdOutput):
                 LastData.CMD_OUTPUT_STATE_AND_LEVEL
                 | LastData.CMD_GROUP_OUTPUT_STATE_AND_LEVEL
             ):
-                if not data.payload:
+                if len(data.payload) < 3:
                     return
                 state.update(self._parse_state(data.payload[0], data.payload[1:]))
             case LastData.CMD_TRM_TEMPERATURE_REGULATING_SETPOINT:
-                if not data.payload:
+                if len(data.payload) < 7:
                     return
                 state["target"] = int.from_bytes(data.payload[5:7], byteorder="little")
             case LastData.CMD_TRM_PWM_DUTY:
-                if not data.payload:
+                if len(data.payload) < 6:
                     return
                 state["target"] = int(data.payload[5])
 

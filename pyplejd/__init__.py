@@ -29,6 +29,8 @@ __all__ = [
 
 dt = DeviceTypes
 
+_LOGGER = logging.getLogger(__name__)
+
 
 get_sites = PlejdCloudSite.get_sites
 verify_credentials = PlejdCloudSite.verify_credentials
@@ -85,7 +87,14 @@ class PlejdManager:
         for d in self.devices:
             if data.address in [d.address, d.rxAddress, 0]:
                 found = True
-                await d.parse_lastdata(data)
+                try:
+                    await d.parse_lastdata(data)
+                except Exception:
+                    _LOGGER.exception(
+                        "Failed to parse LastData command 0x%04x for device at address %s",
+                        data.command,
+                        getattr(d, "address", None),
+                    )
 
         if not found:
             rec_log(f"Unknown command received: {data.command}")

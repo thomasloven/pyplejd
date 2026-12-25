@@ -56,6 +56,8 @@ class PlejdScene:
     async def parse_lastdata(self, data: LastData):
         match data.command:
             case LastData.CMD_SCENE:
+                if not data.payload:
+                    return
                 scene = int(data.payload[0])
                 if not scene == self.index:
                     return

@@ -47,7 +47,7 @@ class PlejdCover(PlejdOutput):
                 LastData.CMD_OUTPUT_STATE_AND_LEVEL
                 | LastData.CMD_GROUP_OUTPUT_STATE_AND_LEVEL
             ):
-                if not data.payload:
+                if len(data.payload) < 3:
                     return
                 state.update(self._parse_state(data.payload[0], data.payload[1:]))
 
