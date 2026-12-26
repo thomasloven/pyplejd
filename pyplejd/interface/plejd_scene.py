@@ -59,15 +59,12 @@ class PlejdScene:
                 if not data.payload:
                     return
                 scene = int(data.payload[0])
-                if not scene == self.index:
+                if scene & 0x7F != self.index:
                     return
+                # Bit 7 is set when the scene is switched off
+                event = "deactivated" if scene & 0x80 else "triggered"
                 for listener in self._listeners:
-                    listener(
-                        {
-                            **self._state,
-                            "triggered": True,
-                        }
-                    )
+                    listener({**self._state, event: True})
 
         pass
 
